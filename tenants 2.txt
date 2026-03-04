@@ -1,0 +1,2923 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PropertyPro Manager</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style id="app-style">
+        :root {
+            --primary-color: #4a6fa5;
+            --secondary-color: #166088;
+            --accent-color: #2f9395;
+            --light-color: #f8f9fa;
+            --dark-color: #212529;
+        }
+        
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: #f5f7fa;
+        }
+        
+        .sidebar {
+            background-color: var(--primary-color);
+            min-height: 100vh;
+            color: white;
+            transition: all 0.3s;
+        }
+        
+        .sidebar .nav-link {
+            color: rgba(255, 255, 255, 0.8);
+            border-radius: 0;
+            padding: 0.75rem 1.25rem;
+            transition: all 0.3s;
+        }
+        
+        .sidebar .nav-link:hover,
+        .sidebar .nav-link.active {
+            color: white;
+            background-color: var(--secondary-color);
+        }
+        
+        .sidebar .nav-link i {
+            margin-right: 10px;
+        }
+        
+        .main-content {
+            transition: all 0.3s;
+        }
+        
+        .navbar {
+            background-color: white;
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.04);
+        }
+        
+        .card {
+            border: none;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.05);
+            border-radius: 8px;
+            transition: transform 0.3s;
+        }
+        
+        .card:hover {
+            transform: translateY(-5px);
+        }
+        
+        .stats-card {
+            background-color: white;
+            border-left: 4px solid var(--accent-color);
+        }
+        
+        .login-container {
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: linear-gradient(135deg, var(--primary-color) 0%, var(--secondary-color) 100%);
+        }
+        
+        .login-card {
+            width: 100%;
+            max-width: 400px;
+            padding: 2rem;
+            border-radius: 10px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.1);
+        }
+        
+        .btn-primary {
+            background-color: var(--primary-color);
+            border-color: var(--primary-color);
+        }
+        
+        .btn-primary:hover {
+            background-color: var(--secondary-color);
+            border-color: var(--secondary-color);
+        }
+        
+        .form-switch .form-check-input:checked {
+            background-color: var(--accent-color);
+            border-color: var(--accent-color);
+        }
+        
+        .table th {
+            font-weight: 600;
+            color: var(--secondary-color);
+        }
+        
+        .dashboard-header {
+            color: var(--secondary-color);
+            font-weight: 600;
+        }
+
+        .dashboard-stats-row {
+            margin-bottom: 2rem;
+        }
+        
+        .view-container {
+            display: none;
+        }
+        
+        .view-container.active {
+            display: block;
+        }
+        
+        /* Charts */
+        .chart-container {
+            position: relative;
+            height: 300px;
+            width: 100%;
+        }
+        
+        /* Notifications */
+        .toast {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            z-index: 1050;
+        }
+        
+        /* Responsive */
+        @media (max-width: 768px) {
+            .sidebar {
+                min-width: 60px;
+                max-width: 60px;
+                text-align: center;
+            }
+            
+            .sidebar .nav-link span {
+                display: none;
+            }
+            
+            .sidebar .nav-link i {
+                margin-right: 0;
+                font-size: 1.25rem;
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- Login View -->
+    <div id="login-view" class="login-container">
+        <div class="login-card bg-white">
+            <div class="text-center mb-4">
+                <h2 class="text-primary mb-4">PropertyPro</h2>
+                <h5 class="text-secondary">Property Management System</h5>
+            </div>
+            <form id="login-form">
+                <div class="mb-4">
+                    <label for="email" class="form-label">Email</label>
+                    <input type="email" class="form-control" id="email" placeholder="Enter your email" required>
+                </div>
+                <div class="mb-4">
+                    <label for="password" class="form-label">Password</label>
+                    <input type="password" class="form-control" id="password" placeholder="Enter your password" required>
+                </div>
+                <div class="mb-4">
+                    <div class="form-check form-switch">
+                        <input class="form-check-input" type="checkbox" id="user-role">
+                        <label class="form-check-label" for="user-role">
+                            <span id="role-text">I am a tenant</span>
+                        </label>
+                    </div>
+                </div>
+                <button type="submit" class="btn btn-primary w-100">Login</button>
+            </form>
+            <div class="mt-3 text-center">
+                <a href="javascript:void(0)" id="forgot-password">Forgot Password?</a>
+            </div>
+        </div>
+    </div>
+
+    <!-- Owner Dashboard -->
+    <div id="owner-dashboard" class="d-none">
+        <div class="container-fluid">
+            <div class="row">
+                <!-- Sidebar -->
+                <div class="col-md-3 col-lg-2 p-0 sidebar">
+                    <div class="d-flex flex-column p-3">
+                        <h3 class="text-center mb-4">PropertyPro</h3>
+                        <ul class="nav nav-pills flex-column mb-auto">
+                            <li class="nav-item">
+                                <a href="javascript:void(0)" class="nav-link active" data-view="dashboard">
+                                    <i class="fas fa-home"></i>
+                                    <span>Dashboard</span>
+                                </a>
+                            </li>
+                            <li class="nav-item">
+                                <a href="javascript:void(0)" class="nav-link" data-view="apartments">
+                                    <i class="fas fa-building"></i>
+                                    <span>Apartments</span>
+                                </a>
+                            </li>
+                            <li class="nav-item">
+                                <a href="javascript:void(0)" class="nav-link" data-view="units">
+                                    <i class="fas fa-door-open"></i>
+                                    <span>Units</span>
+                                </a>
+                            </li>
+                            <li class="nav-item">
+                                <a href="javascript:void(0)" class="nav-link" data-view="tenants">
+                                    <i class="fas fa-users"></i>
+                                    <span>Tenants</span>
+                                </a>
+                            </li>
+                            <li class="nav-item">
+                                <a href="javascript:void(0)" class="nav-link" data-view="bills">
+                                    <i class="fas fa-file-invoice"></i>
+                                    <span>Bills</span>
+                                </a>
+                            </li>
+                            <li class="nav-item">
+                                <a href="javascript:void(0)" class="nav-link" data-view="payments">
+                                    <i class="fas fa-money-bill-wave"></i>
+                                    <span>Payments</span>
+                                </a>
+                            </li>
+                            <li class="nav-item">
+                                <a href="javascript:void(0)" class="nav-link" data-view="reports">
+                                    <i class="fas fa-chart-bar"></i>
+                                    <span>Reports</span>
+                                </a>
+                            </li>
+                            <li class="nav-item">
+                                <a href="javascript:void(0)" class="nav-link" data-view="settings">
+                                    <i class="fas fa-cog"></i>
+                                    <span>Settings</span>
+                                </a>
+                            </li>
+                        </ul>
+                        <hr>
+                        <div class="text-center mb-3">
+                            <div class="mb-2">
+                                <span id="owner-name" class="fw-bold">Owner Name</span>
+                            </div>
+                            <button id="logout-btn" class="btn btn-sm btn-light">
+                                <i class="fas fa-sign-out-alt"></i> Logout
+                            </button>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Main Content -->
+                <div class="col-md-9 col-lg-10 main-content p-4">
+                    <!-- Dashboard View -->
+                    <div id="dashboard-view" class="view-container active">
+                        <h2 class="dashboard-header mb-4">Dashboard</h2>
+                        <div class="row dashboard-stats-row">
+                            <div class="col-md-6 col-lg-3 mb-4">
+                                <div class="stats-card p-3">
+                                    <h6 class="text-muted">Total Apartments</h6>
+                                    <div class="d-flex justify-content-between align-items-center">
+                                        <h3 id="total-apartments">0</h3>
+                                        <i class="fas fa-building text-primary fa-2x"></i>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="col-md-6 col-lg-3 mb-4">
+                                <div class="stats-card p-3">
+                                    <h6 class="text-muted">Total Units</h6>
+                                    <div class="d-flex justify-content-between align-items-center">
+                                        <h3 id="total-units">0</h3>
+                                        <i class="fas fa-door-open text-success fa-2x"></i>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="col-md-6 col-lg-3 mb-4">
+                                <div class="stats-card p-3">
+                                    <h6 class="text-muted">Occupancy Rate</h6>
+                                    <div class="d-flex justify-content-between align-items-center">
+                                        <h3 id="occupancy-rate">0%</h3>
+                                        <i class="fas fa-percentage text-warning fa-2x"></i>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="col-md-6 col-lg-3 mb-4">
+                                <div class="stats-card p-3">
+                                    <h6 class="text-muted">Monthly Revenue</h6>
+                                    <div class="d-flex justify-content-between align-items-center">
+                                        <h3 id="monthly-revenue">KSh 0</h3>
+                                        <i class="fas fa-money-bill text-info fa-2x"></i>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div class="row">
+                            <div class="col-md-6 mb-4">
+                                <div class="card">
+                                    <div class="card-header bg-white">
+                                        <h5 class="card-title mb-0">Revenue Overview</h5>
+                                    </div>
+                                    <div class="card-body">
+                                        <div class="chart-container">
+                                            <canvas id="revenue-chart"></canvas>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <div class="col-md-6 mb-4">
+                                <div class="card">
+                                    <div class="card-header bg-white">
+                                        <h5 class="card-title mb-0">Occupancy Trend</h5>
+                                    </div>
+                                    <div class="card-body">
+                                        <div class="chart-container">
+                                            <canvas id="occupancy-chart"></canvas>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div class="row">
+                            <div class="col-md-6 mb-4">
+                                <div class="card">
+                                    <div class="card-header bg-white">
+                                        <h5 class="card-title mb-0">Recent Payments</h5>
+                                    </div>
+                                    <div class="card-body">
+                                        <div class="table-responsive">
+                                            <table class="table table-hover">
+                                                <thead>
+                                                    <tr>
+                                                        <th>Tenant</th>
+                                                        <th>Amount</th>
+                                                        <th>Date</th>
+                                                        <th>Status</th>
+                                                    </tr>
+                                                </thead>
+                                                <tbody id="recent-payments">
+                                                    <tr>
+                                                        <td colspan="4" class="text-center">Loading...</td>
+                                                    </tr>
+                                                </tbody>
+                                            </table>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <div class="col-md-6 mb-4">
+                                <div class="card">
+                                    <div class="card-header bg-white">
+                                        <h5 class="card-title mb-0">Outstanding Bills</h5>
+                                    </div>
+                                    <div class="card-body">
+                                        <div class="table-responsive">
+                                            <table class="table table-hover">
+                                                <thead>
+                                                    <tr>
+                                                        <th>Unit</th>
+                                                        <th>Bill Type</th>
+                                                        <th>Amount</th>
+                                                        <th>Due Date</th>
+                                                    </tr>
+                                                </thead>
+                                                <tbody id="outstanding-bills">
+                                                    <tr>
+                                                        <td colspan="4" class="text-center">Loading...</td>
+                                                    </tr>
+                                                </tbody>
+                                            </table>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Apartments View -->
+                    <div id="apartments-view" class="view-container">
+                        <div class="d-flex justify-content-between align-items-center mb-4">
+                            <h2 class="dashboard-header">Apartments</h2>
+                            <button type="button" class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#apartmentModal">
+                                <i class="fas fa-plus"></i> Add Apartment
+                            </button>
+                        </div>
+                        
+                        <div class="card mb-4">
+                            <div class="card-body">
+                                <div class="table-responsive">
+                                    <table class="table table-hover">
+                                        <thead>
+                                            <tr>
+                                                <th>ID</th>
+                                                <th>Name</th>
+                                                <th>Location</th>
+                                                <th>Units</th>
+                                                <th>Occupied Units</th>
+                                                <th>Actions</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody id="apartments-table">
+                                            <tr>
+                                                <td colspan="6" class="text-center">Loading apartments...</td>
+                                            </tr>
+                                        </tbody>
+                                    </table>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Units View -->
+                    <div id="units-view" class="view-container">
+                        <div class="d-flex justify-content-between align-items-center mb-4">
+                            <h2 class="dashboard-header">Units</h2>
+                            <div>
+                                <select id="apartment-filter" class="form-select d-inline-block me-2" style="width: auto;">
+                                    <option value="">All Apartments</option>
+                                </select>
+                                <button type="button" class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#unitModal">
+                                    <i class="fas fa-plus"></i> Add Unit
+                                </button>
+                            </div>
+                        </div>
+                        
+                        <div class="card mb-4">
+                            <div class="card-body">
+                                <div class="table-responsive">
+                                    <table class="table table-hover">
+                                        <thead>
+                                            <tr>
+                                                <th>Unit Number</th>
+                                                <th>Apartment</th>
+                                                <th>Status</th>
+                                                <th>Tenant</th>
+                                                <th>Last Water Reading</th>
+                                                <th>Last Electric Reading</th>
+                                                <th>Actions</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody id="units-table">
+                                            <tr>
+                                                <td colspan="7" class="text-center">Loading units...</td>
+                                            </tr>
+                                        </tbody>
+                                    </table>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Tenants View -->
+                    <div id="tenants-view" class="view-container">
+                        <div class="d-flex justify-content-between align-items-center mb-4">
+                            <h2 class="dashboard-header">Tenants</h2>
+                            <button type="button" class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#tenantModal">
+                                <i class="fas fa-plus"></i> Add Tenant
+                            </button>
+                        </div>
+                        
+                        <div class="card mb-4">
+                            <div class="card-body">
+                                <div class="table-responsive">
+                                    <table class="table table-hover">
+                                        <thead>
+                                            <tr>
+                                                <th>ID</th>
+                                                <th>Name</th>
+                                                <th>Email</th>
+                                                <th>Phone</th>
+                                                <th>National ID</th>
+                                                <th>Move In Date</th>
+                                                <th>Unit</th>
+                                                <th>Actions</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody id="tenants-table">
+                                            <tr>
+                                                <td colspan="8" class="text-center">Loading tenants...</td>
+                                            </tr>
+                                        </tbody>
+                                    </table>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Bills View -->
+                    <div id="bills-view" class="view-container">
+                        <div class="d-flex justify-content-between align-items-center mb-4">
+                            <h2 class="dashboard-header">Bills</h2>
+                            <div>
+                                <button type="button" class="btn btn-success me-2" id="generate-bills-btn">
+                                    <i class="fas fa-file-invoice"></i> Generate Monthly Bills
+                                </button>
+                                <button type="button" class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#readingModal">
+                                    <i class="fas fa-tachometer-alt"></i> Record Meter Readings
+                                </button>
+                            </div>
+                        </div>
+                        
+                        <div class="card mb-4">
+                            <div class="card-body">
+                                <div class="row mb-3">
+                                    <div class="col-md-3">
+                                        <select id="month-filter" class="form-select">
+                                            <option value="">All Months</option>
+                                            <option value="1">January</option>
+                                            <option value="2">February</option>
+                                            <option value="3">March</option>
+                                            <option value="4">April</option>
+                                            <option value="5">May</option>
+                                            <option value="6">June</option>
+                                            <option value="7">July</option>
+                                            <option value="8">August</option>
+                                            <option value="9">September</option>
+                                            <option value="10">October</option>
+                                            <option value="11">November</option>
+                                            <option value="12">December</option>
+                                        </select>
+                                    </div>
+                                    <div class="col-md-3">
+                                        <select id="status-filter" class="form-select">
+                                            <option value="">All Statuses</option>
+                                            <option value="pending">Pending</option>
+                                            <option value="paid">Paid</option>
+                                            <option value="overdue">Overdue</option>
+                                        </select>
+                                    </div>
+                                    <div class="col-md-3">
+                                        <select id="unit-filter" class="form-select">
+                                            <option value="">All Units</option>
+                                        </select>
+                                    </div>
+                                    <div class="col-md-3">
+                                        <button class="btn btn-secondary w-100" id="apply-filters-btn">Apply Filters</button>
+                                    </div>
+                                </div>
+                                
+                                <div class="table-responsive">
+                                    <table class="table table-hover">
+                                        <thead>
+                                            <tr>
+                                                <th>Bill ID</th>
+                                                <th>Unit</th>
+                                                <th>Tenant</th>
+                                                <th>Type</th>
+                                                <th>Period</th>
+                                                <th>Quantity</th>
+                                                <th>Amount</th>
+                                                <th>Status</th>
+                                                <th>Actions</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody id="bills-table">
+                                            <tr>
+                                                <td colspan="9" class="text-center">Loading bills...</td>
+                                            </tr>
+                                        </tbody>
+                                    </table>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Payments View -->
+                    <div id="payments-view" class="view-container">
+                        <div class="d-flex justify-content-between align-items-center mb-4">
+                            <h2 class="dashboard-header">Payments</h2>
+                            <button type="button" class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#paymentModal">
+                                <i class="fas fa-plus"></i> Record Payment
+                            </button>
+                        </div>
+                        
+                        <div class="card mb-4">
+                            <div class="card-body">
+                                <div class="table-responsive">
+                                    <table class="table table-hover">
+                                        <thead>
+                                            <tr>
+                                                <th>Payment ID</th>
+                                                <th>Tenant</th>
+                                                <th>Bill</th>
+                                                <th>Amount</th>
+                                                <th>Date</th>
+                                                <th>Method</th>
+                                                <th>Actions</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody id="payments-table">
+                                            <tr>
+                                                <td colspan="7" class="text-center">Loading payments...</td>
+                                            </tr>
+                                        </tbody>
+                                    </table>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Reports View -->
+                    <div id="reports-view" class="view-container">
+                        <h2 class="dashboard-header mb-4">Reports</h2>
+                        
+                        <div class="row">
+                            <div class="col-md-12 mb-4">
+                                <div class="card">
+                                    <div class="card-header bg-white">
+                                        <h5 class="card-title mb-0">Revenue by Month</h5>
+                                    </div>
+                                    <div class="card-body">
+                                        <div class="chart-container">
+                                            <canvas id="revenue-monthly-chart"></canvas>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div class="row">
+                            <div class="col-md-6 mb-4">
+                                <div class="card">
+                                    <div class="card-header bg-white">
+                                        <h5 class="card-title mb-0">Occupancy Rate</h5>
+                                    </div>
+                                    <div class="card-body">
+                                        <div class="chart-container">
+                                            <canvas id="occupancy-rate-chart"></canvas>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <div class="col-md-6 mb-4">
+                                <div class="card">
+                                    <div class="card-header bg-white">
+                                        <h5 class="card-title mb-0">Bill Payment Status</h5>
+                                    </div>
+                                    <div class="card-body">
+                                        <div class="chart-container">
+                                            <canvas id="payment-status-chart"></canvas>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div class="card mb-4">
+                            <div class="card-header bg-white">
+                                <h5 class="card-title mb-0">Generate Report</h5>
+                            </div>
+                            <div class="card-body">
+                                <form id="report-form">
+                                    <div class="row">
+                                        <div class="col-md-4 mb-3">
+                                            <label for="report-type" class="form-label">Report Type</label>
+                                            <select id="report-type" class="form-select">
+                                                <option value="revenue">Revenue Report</option>
+                                                <option value="occupancy">Occupancy Report</option>
+                                                <option value="bills">Bills Report</option>
+                                                <option value="payments">Payments Report</option>
+                                            </select>
+                                        </div>
+                                        <div class="col-md-4 mb-3">
+                                            <label for="start-date" class="form-label">Start Date</label>
+                                            <input type="date" id="start-date" class="form-control">
+                                        </div>
+                                        <div class="col-md-4 mb-3">
+                                            <label for="end-date" class="form-label">End Date</label>
+                                            <input type="date" id="end-date" class="form-control">
+                                        </div>
+                                    </div>
+                                    <div class="d-grid">
+                                        <button type="submit" class="btn btn-primary">Generate Report</button>
+                                    </div>
+                                </form>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Settings View -->
+                    <div id="settings-view" class="view-container">
+                        <h2 class="dashboard-header mb-4">Settings</h2>
+                        
+                        <div class="row">
+                            <div class="col-md-6 mb-4">
+                                <div class="card">
+                                    <div class="card-header bg-white">
+                                        <h5 class="card-title mb-0">Utility Rates</h5>
+                                    </div>
+                                    <div class="card-body">
+                                        <form id="rates-form">
+                                            <div class="mb-3">
+                                                <label for="water-rate" class="form-label">Water Rate (KSh/unit)</label>
+                                                <input type="number" class="form-control" id="water-rate" value="120">
+                                            </div>
+                                            <div class="mb-3">
+                                                <label for="electric-rate" class="form-label">Electricity Rate (KSh/unit)</label>
+                                                <input type="number" class="form-control" id="electric-rate" value="25">
+                                            </div>
+                                            <button type="submit" class="btn btn-primary">Save Rates</button>
+                                        </form>
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <div class="col-md-6 mb-4">
+                                <div class="card">
+                                    <div class="card-header bg-white">
+                                        <h5 class="card-title mb-0">Email Templates</h5>
+                                    </div>
+                                    <div class="card-body">
+                                        <form id="email-templates-form">
+                                            <div class="mb-3">
+                                                <label for="template-type" class="form-label">Template Type</label>
+                                                <select id="template-type" class="form-select mb-3">
+                                                    <option value="bill">Bill Notification</option>
+                                                    <option value="reminder">Payment Reminder</option>
+                                                    <option value="receipt">Payment Receipt</option>
+                                                </select>
+                                            </div>
+                                            <div class="mb-3">
+                                                <label for="email-subject" class="form-label">Email Subject</label>
+                                                <input type="text" class="form-control" id="email-subject">
+                                            </div>
+                                            <div class="mb-3">
+                                                <label for="email-body" class="form-label">Email Body</label>
+                                                <textarea class="form-control" id="email-body" rows="6"></textarea>
+                                                <small class="form-text text-muted">Available variables: {tenant_name}, {bill_amount}, {due_date}, etc.</small>
+                                            </div>
+                                            <button type="submit" class="btn btn-primary">Save Template</button>
+                                        </form>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div class="card mb-4">
+                            <div class="card-header bg-white">
+                                <h5 class="card-title mb-0">Account Settings</h5>
+                            </div>
+                            <div class="card-body">
+                                <form id="account-settings-form">
+                                    <div class="row">
+                                        <div class="col-md-6 mb-3">
+                                            <label for="owner-name-input" class="form-label">Name</label>
+                                            <input type="text" class="form-control" id="owner-name-input">
+                                        </div>
+                                        <div class="col-md-6 mb-3">
+                                            <label for="owner-email" class="form-label">Email</label>
+                                            <input type="email" class="form-control" id="owner-email" disabled>
+                                        </div>
+                                    </div>
+                                    <div class="mb-3">
+                                        <label for="current-password" class="form-label">Current Password</label>
+                                        <input type="password" class="form-control" id="current-password">
+                                    </div>
+                                    <div class="mb-3">
+                                        <label for="new-password" class="form-label">New Password</label>
+                                        <input type="password" class="form-control" id="new-password">
+                                    </div>
+                                    <div class="mb-3">
+                                        <label for="confirm-password" class="form-label">Confirm New Password</label>
+                                        <input type="password" class="form-control" id="confirm-password">
+                                    </div>
+                                    <button type="submit" class="btn btn-primary">Save Settings</button>
+                                </form>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Tenant Dashboard -->
+    <div id="tenant-dashboard" class="d-none">
+        <nav class="navbar navbar-expand-lg navbar-light bg-white shadow-sm">
+            <div class="container">
+                <a class="navbar-brand" href="javascript:void(0)">PropertyPro</a>
+                <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav">
+                    <span class="navbar-toggler-icon"></span>
+                </button>
+                <div class="collapse navbar-collapse" id="navbarNav">
+                    <ul class="navbar-nav">
+                        <li class="nav-item">
+                            <a class="nav-link active" href="javascript:void(0)" data-tenant-view="my-unit">My Unit</a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link" href="javascript:void(0)" data-tenant-view="my-bills">My Bills</a>
+                        </li>
+                    </ul>
+                    <ul class="navbar-nav ms-auto">
+                        <li class="nav-item dropdown">
+                            <a class="nav-link dropdown-toggle" href="javascript:void(0)" id="tenant-dropdown" role="button" data-bs-toggle="dropdown">
+                                <i class="fas fa-user-circle me-1"></i> <span id="tenant-name">Tenant</span>
+                            </a>
+                            <ul class="dropdown-menu dropdown-menu-end">
+                                <li><a class="dropdown-item" href="javascript:void(0)" data-tenant-view="profile">Profile</a></li>
+                                <li><hr class="dropdown-divider"></li>
+                                <li><a class="dropdown-item" href="javascript:void(0)" id="tenant-logout">Logout</a></li>
+                            </ul>
+                        </li>
+                    </ul>
+                </div>
+            </div>
+        </nav>
+        
+        <div class="container mt-4">
+            <!-- My Unit View -->
+            <div id="my-unit-view" class="tenant-view-container active">
+                <h2 class="mb-4">My Unit</h2>
+                <div class="row">
+                    <div class="col-lg-6 mb-4">
+                        <div class="card">
+                            <div class="card-header bg-white">
+                                <h5 class="card-title mb-0">Unit Details</h5>
+                            </div>
+                            <div class="card-body">
+                                <table class="table">
+                                    <tbody>
+                                        <tr>
+                                            <th>Apartment</th>
+                                            <td id="tenant-apartment">Loading...</td>
+                                        </tr>
+                                        <tr>
+                                            <th>Unit Number</th>
+                                            <td id="tenant-unit-number">Loading...</td>
+                                        </tr>
+                                        <tr>
+                                            <th>Move-in Date</th>
+                                            <td id="tenant-move-in-date">Loading...</td>
+                                        </tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="col-lg-6 mb-4">
+                        <div class="card">
+                            <div class="card-header bg-white">
+                                <h5 class="card-title mb-0">Current Utilities</h5>
+                            </div>
+                            <div class="card-body">
+                                <table class="table">
+                                    <tbody>
+                                        <tr>
+                                            <th>Last Water Reading</th>
+                                            <td id="tenant-water-reading">Loading...</td>
+                                        </tr>
+                                        <tr>
+                                            <th>Last Electric Reading</th>
+                                            <td id="tenant-electric-reading">Loading...</td>
+                                        </tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="card mb-4">
+                    <div class="card-header bg-white">
+                        <h5 class="card-title mb-0">Recent Bills</h5>
+                    </div>
+                    <div class="card-body">
+                        <div class="table-responsive">
+                            <table class="table table-hover">
+                                <thead>
+                                    <tr>
+                                        <th>Bill ID</th>
+                                        <th>Type</th>
+                                        <th>Period</th>
+                                        <th>Amount</th>
+                                        <th>Status</th>
+                                        <th>Actions</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="tenant-recent-bills">
+                                    <tr>
+                                        <td colspan="6" class="text-center">Loading bills...</td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- My Bills View -->
+            <div id="my-bills-view" class="tenant-view-container">
+                <h2 class="mb-4">My Bills</h2>
+                <div class="card mb-4">
+                    <div class="card-body">
+                        <div class="row mb-3">
+                            <div class="col-md-4">
+                                <select id="tenant-month-filter" class="form-select">
+                                    <option value="">All Months</option>
+                                    <option value="1">January</option>
+                                    <option value="2">February</option>
+                                    <option value="3">March</option>
+                                    <option value="4">April</option>
+                                    <option value="5">May</option>
+                                    <option value="6">June</option>
+                                    <option value="7">July</option>
+                                    <option value="8">August</option>
+                                    <option value="9">September</option>
+                                    <option value="10">October</option>
+                                    <option value="11">November</option>
+                                    <option value="12">December</option>
+                                </select>
+                            </div>
+                            <div class="col-md-4">
+                                <select id="tenant-status-filter" class="form-select">
+                                    <option value="">All Statuses</option>
+                                    <option value="pending">Pending</option>
+                                    <option value="paid">Paid</option>
+                                    <option value="overdue">Overdue</option>
+                                </select>
+                            </div>
+                            <div class="col-md-4">
+                                <button class="btn btn-secondary w-100" id="tenant-apply-filters-btn">Apply Filters</button>
+                            </div>
+                        </div>
+                        
+                        <div class="table-responsive">
+                            <table class="table table-hover">
+                                <thead>
+                                    <tr>
+                                        <th>Bill ID</th>
+                                        <th>Type</th>
+                                        <th>Period</th>
+                                        <th>Quantity</th>
+                                        <th>Rate</th>
+                                        <th>Amount</th>
+                                        <th>Status</th>
+                                        <th>Actions</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="tenant-bills-table">
+                                    <tr>
+                                        <td colspan="8" class="text-center">Loading bills...</td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="card mb-4">
+                    <div class="card-header bg-white">
+                        <h5 class="card-title mb-0">Payment History</h5>
+                    </div>
+                    <div class="card-body">
+                        <div class="table-responsive">
+                            <table class="table table-hover">
+                                <thead>
+                                    <tr>
+                                        <th>Payment ID</th>
+                                        <th>Bill</th>
+                                        <th>Amount</th>
+                                        <th>Date</th>
+                                        <th>Method</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="tenant-payments-table">
+                                    <tr>
+                                        <td colspan="5" class="text-center">Loading payment history...</td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Profile View -->
+            <div id="profile-view" class="tenant-view-container">
+                <h2 class="mb-4">My Profile</h2>
+                <div class="card mb-4">
+                    <div class="card-header bg-white">
+                        <h5 class="card-title mb-0">Personal Information</h5>
+                    </div>
+                    <div class="card-body">
+                        <form id="tenant-profile-form">
+                            <div class="row">
+                                <div class="col-md-6 mb-3">
+                                    <label for="tenant-name-input" class="form-label">Name</label>
+                                    <input type="text" class="form-control" id="tenant-name-input">
+                                </div>
+                                <div class="col-md-6 mb-3">
+                                    <label for="tenant-email" class="form-label">Email</label>
+                                    <input type="email" class="form-control" id="tenant-email" disabled>
+                                </div>
+                            </div>
+                            <div class="row">
+                                <div class="col-md-6 mb-3">
+                                    <label for="tenant-phone" class="form-label">Phone</label>
+                                    <input type="tel" class="form-control" id="tenant-phone">
+                                </div>
+                                <div class="col-md-6 mb-3">
+                                    <label for="tenant-national-id" class="form-label">National ID</label>
+                                    <input type="text" class="form-control" id="tenant-national-id" disabled>
+                                </div>
+                            </div>
+                            <button type="submit" class="btn btn-primary">Update Profile</button>
+                        </form>
+                    </div>
+                </div>
+                
+                <div class="card">
+                    <div class="card-header bg-white">
+                        <h5 class="card-title mb-0">Change Password</h5>
+                    </div>
+                    <div class="card-body">
+                        <form id="tenant-password-form">
+                            <div class="mb-3">
+                                <label for="tenant-current-password" class="form-label">Current Password</label>
+                                <input type="password" class="form-control" id="tenant-current-password">
+                            </div>
+                            <div class="mb-3">
+                                <label for="tenant-new-password" class="form-label">New Password</label>
+                                <input type="password" class="form-control" id="tenant-new-password">
+                            </div>
+                            <div class="mb-3">
+                                <label for="tenant-confirm-password" class="form-label">Confirm New Password</label>
+                                <input type="password" class="form-control" id="tenant-confirm-password">
+                            </div>
+                            <button type="submit" class="btn btn-primary">Change Password</button>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Modals -->
+    <!-- Apartment Modal -->
+    <div class="modal fade" id="apartmentModal" tabindex="-1">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title" id="apartmentModalLabel">Add Apartment</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                    <form id="apartment-form">
+                        <input type="hidden" id="apartment-id">
+                        <div class="mb-3">
+                            <label for="apartment-name" class="form-label">Name</label>
+                            <input type="text" class="form-control" id="apartment-name" required>
+                        </div>
+                        <div class="mb-3">
+                            <label for="apartment-location" class="form-label">Location</label>
+                            <input type="text" class="form-control" id="apartment-location" required>
+                        </div>
+                    </form>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="button" class="btn btn-primary" id="save-apartment-btn">Save</button>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Unit Modal -->
+    <div class="modal fade" id="unitModal" tabindex="-1">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title" id="unitModalLabel">Add Unit</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                    <form id="unit-form">
+                        <input type="hidden" id="unit-id">
+                        <div class="mb-3">
+                            <label for="unit-apartment" class="form-label">Apartment</label>
+                            <select class="form-select" id="unit-apartment" required>
+                                <option value="">Select Apartment</option>
+                            </select>
+                        </div>
+                        <div class="mb-3">
+                            <label for="unit-number" class="form-label">Unit Number</label>
+                            <input type="text" class="form-control" id="unit-number" required>
+                        </div>
+                    </form>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="button" class="btn btn-primary" id="save-unit-btn">Save</button>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Tenant Modal -->
+    <div class="modal fade" id="tenantModal" tabindex="-1">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title" id="tenantModalLabel">Add Tenant</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                    <form id="tenant-form">
+                        <input type="hidden" id="tenant-id-input">
+                        <div class="mb-3">
+                            <label for="tenant-name-modal" class="form-label">Name</label>
+                            <input type="text" class="form-control" id="tenant-name-modal" required>
+                        </div>
+                        <div class="mb-3">
+                            <label for="tenant-email-modal" class="form-label">Email</label>
+                            <input type="email" class="form-control" id="tenant-email-modal" required>
+                        </div>
+                        <div class="mb-3">
+                            <label for="tenant-phone-modal" class="form-label">Phone</label>
+                            <input type="tel" class="form-control" id="tenant-phone-modal" required>
+                        </div>
+                        <div class="mb-3">
+                            <label for="tenant-national-id-modal" class="form-label">National ID</label>
+                            <input type="text" class="form-control" id="tenant-national-id-modal" required>
+                        </div>
+                        <div class="mb-3">
+                            <label for="tenant-unit-select" class="form-label">Unit</label>
+                            <select class="form-select" id="tenant-unit-select" required>
+                                <option value="">Select Unit</option>
+                            </select>
+                        </div>
+                        <div class="mb-3">
+                            <label for="tenant-move-in" class="form-label">Move-in Date</label>
+                            <input type="date" class="form-control" id="tenant-move-in" required>
+                        </div>
+                        <div class="mb-3">
+                            <label for="tenant-password-modal" class="form-label">Password</label>
+                            <input type="password" class="form-control" id="tenant-password-modal">
+                            <small class="form-text text-muted">Only required for new tenants</small>
+                        </div>
+                    </form>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="button" class="btn btn-primary" id="save-tenant-btn">Save</button>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Reading Modal -->
+    <div class="modal fade" id="readingModal" tabindex="-1">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title">Record Meter Reading</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                    <form id="reading-form">
+                        <div class="mb-3">
+                            <label for="reading-unit" class="form-label">Unit</label>
+                            <select class="form-select" id="reading-unit" required>
+                                <option value="">Select Unit</option>
+                            </select>
+                        </div>
+                        <div class="mb-3">
+                            <label for="reading-type" class="form-label">Meter Type</label>
+                            <select class="form-select" id="reading-type" required>
+                                <option value="water">Water</option>
+                                <option value="electric">Electricity</option>
+                            </select>
+                        </div>
+                        <div class="mb-3">
+                            <label for="reading-value" class="form-label">Reading Value</label>
+                            <input type="number" class="form-control" id="reading-value" required>
+                        </div>
+                        <div class="mb-3">
+                            <label for="reading-date" class="form-label">Reading Date</label>
+                            <input type="date" class="form-control" id="reading-date" required>
+                        </div>
+                    </form>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="button" class="btn btn-primary" id="save-reading-btn">Save</button>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Payment Modal -->
+    <div class="modal fade" id="paymentModal" tabindex="-1">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title">Record Payment</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                    <form id="payment-form">
+                        <div class="mb-3">
+                            <label for="payment-tenant" class="form-label">Tenant</label>
+                            <select class="form-select" id="payment-tenant" required>
+                                <option value="">Select Tenant</option>
+                            </select>
+                        </div>
+                        <div class="mb-3">
+                            <label for="payment-bill" class="form-label">Bill</label>
+                            <select class="form-select" id="payment-bill" required>
+                                <option value="">Select Bill</option>
+                            </select>
+                        </div>
+                        <div class="mb-3">
+                            <label for="payment-amount" class="form-label">Amount</label>
+                            <input type="number" class="form-control" id="payment-amount" required>
+                        </div>
+                        <div class="mb-3">
+                            <label for="payment-date" class="form-label">Payment Date</label>
+                            <input type="date" class="form-control" id="payment-date" required>
+                        </div>
+                        <div class="mb-3">
+                            <label for="payment-method" class="form-label">Payment Method</label>
+                            <select class="form-select" id="payment-method" required>
+                                <option value="cash">Cash</option>
+                                <option value="bank_transfer">Bank Transfer</option>
+                                <option value="mobile_money">Mobile Money</option>
+                                <option value="credit_card">Credit Card</option>
+                            </select>
+                        </div>
+                    </form>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="button" class="btn btn-primary" id="save-payment-btn">Save</button>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Bill Payment Modal -->
+    <div class="modal fade" id="billPaymentModal" tabindex="-1">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title">Pay Bill</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                    <form id="bill-payment-form">
+                        <div class="mb-3">
+                            <label class="form-label">Bill Details</label>
+                            <div class="card mb-3">
+                                <div class="card-body">
+                                    <div class="row">
+                                        <div class="col-6">
+                                            <p class="mb-1"><strong>Bill ID:</strong> <span id="pay-bill-id"></span></p>
+                                            <p class="mb-1"><strong>Type:</strong> <span id="pay-bill-type"></span></p>
+                                            <p class="mb-1"><strong>Period:</strong> <span id="pay-bill-period"></span></p>
+                                        </div>
+                                        <div class="col-6">
+                                            <p class="mb-1"><strong>Amount:</strong> <span id="pay-bill-amount"></span></p>
+                                            <p class="mb-1"><strong>Status:</strong> <span id="pay-bill-status"></span></p>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="mb-3">
+                            <label for="pay-amount" class="form-label">Amount to Pay</label>
+                            <input type="number" class="form-control" id="pay-amount" required>
+                        </div>
+                        <div class="mb-3">
+                            <label for="pay-method" class="form-label">Payment Method</label>
+                            <select class="form-select" id="pay-method" required>
+                                <option value="mobile_money">Mobile Money</option>
+                                <option value="credit_card">Credit Card</option>
+                                <option value="bank_transfer">Bank Transfer</option>
+                            </select>
+                        </div>
+                        <div id="mobile-money-details" class="mb-3">
+                            <label for="phone-number" class="form-label">Phone Number</label>
+                            <input type="tel" class="form-control" id="phone-number" placeholder="e.g. 0712345678">
+                        </div>
+                        <div id="card-details" class="mb-3 d-none">
+                            <div class="mb-3">
+                                <label for="card-number" class="form-label">Card Number</label>
+                                <input type="text" class="form-control" id="card-number" placeholder="**** **** **** ****">
+                            </div>
+                            <div class="row">
+                                <div class="col-6">
+                                    <label for="card-expiry" class="form-label">Expiry Date</label>
+                                    <input type="text" class="form-control" id="card-expiry" placeholder="MM/YY">
+                                </div>
+                                <div class="col-6">
+                                    <label for="card-cvv" class="form-label">CVV</label>
+                                    <input type="text" class="form-control" id="card-cvv" placeholder="123">
+                                </div>
+                            </div>
+                        </div>
+                        <div id="bank-details" class="mb-3 d-none">
+                            <div class="alert alert-info">
+                                <p class="mb-1">Make a bank transfer to:</p>
+                                <p class="mb-1">Bank: PropertyPro Bank</p>
+                                <p class="mb-1">Account Number: 1234567890</p>
+                                <p class="mb-1">Reference: Your Unit Number</p>
+                            </div>
+                            <label for="transfer-reference" class="form-label">Transfer Reference Number</label>
+                            <input type="text" class="form-control" id="transfer-reference">
+                        </div>
+                    </form>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="button" class="btn btn-primary" id="make-payment-btn">Make Payment</button>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Bill View Modal -->
+    <div class="modal fade" id="billViewModal" tabindex="-1">
+        <div class="modal-dialog modal-lg">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title">Bill Details</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="container p-4">
+                        <div class="row mb-4">
+                            <div class="col-6">
+                                <h4>PropertyPro</h4>
+                                <p>Nairobi, Kenya<br>info@propertypro.com<br>+254 712 345 678</p>
+                            </div>
+                            <div class="col-6 text-end">
+                                <h4>BILL</h4>
+                                <p>Bill #: <span id="view-bill-id"></span><br>
+                                Date: <span id="view-bill-date"></span><br>
+                                Due Date: <span id="view-bill-due-date"></span></p>
+                            </div>
+                        </div>
+                        
+                        <div class="row mb-4">
+                            <div class="col-6">
+                                <h5>Billed To:</h5>
+                                <p id="view-bill-tenant">John Doe<br>
+                                Unit 101, Apartment A</p>
+                            </div>
+                            <div class="col-6 text-end">
+                                <h5>Status:</h5>
+                                <h4><span id="view-bill-status" class="badge bg-warning">Pending</span></h4>
+                            </div>
+                        </div>
+                        
+                        <div class="table-responsive mb-4">
+                            <table class="table table-bordered">
+                                <thead>
+                                    <tr>
+                                        <th>Description</th>
+                                        <th>Quantity</th>
+                                        <th>Rate</th>
+                                        <th>Amount</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="view-bill-details">
+                                </tbody>
+                            </table>
+                        </div>
+                        
+                        <div class="row">
+                            <div class="col-6">
+                                <div class="mb-3">
+                                    <h5>Payment Methods:</h5>
+                                    <p>Mobile Money: +254 712 345 678<br>
+                                    Bank Transfer: PropertyPro Bank, Acc #1234567890</p>
+                                </div>
+                                
+                                <div>
+                                    <h5>Notes:</h5>
+                                    <p>Please make payment before the due date to avoid penalties. For any queries, please contact our office.</p>
+                                </div>
+                            </div>
+                            <div class="col-6">
+                                <div class="bg-light p-3 text-end">
+                                    <div class="mb-2">
+                                        <strong>Subtotal:</strong> <span id="view-bill-subtotal"></span>
+                                    </div>
+                                    <div class="mb-2">
+                                        <strong>VAT (16%):</strong> <span id="view-bill-tax"></span>
+                                    </div>
+                                    <div class="mb-2">
+                                        <h4>Total: <span id="view-bill-total"></span></h4>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+                    <button type="button" class="btn btn-info" id="download-bill-btn">
+                        <i class="fas fa-download"></i> Download PDF
+                    </button>
+                    <button type="button" class="btn btn-success" id="pay-bill-btn">
+                        <i class="fas fa-credit-card"></i> Pay Now
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Toast Notification -->
+    <div class="toast-container position-fixed top-0 end-0 p-3">
+        <div id="notification-toast" class="toast" role="alert" aria-live="assertive" aria-atomic="true">
+            <div class="toast-header">
+                <strong class="me-auto" id="toast-title">Notification</strong>
+                <button type="button" class="btn-close" data-bs-dismiss="toast" aria-label="Close"></button>
+            </div>
+            <div class="toast-body" id="toast-message">
+                Message goes here
+            </div>
+        </div>
+    </div>
+
+    <!-- Scripts -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script id="app-script">
+        // DOM Elements
+        const loginView = document.getElementById('login-view');
+        const ownerDashboard = document.getElementById('owner-dashboard');
+        const tenantDashboard = document.getElementById('tenant-dashboard');
+        const loginForm = document.getElementById('login-form');
+        const userRoleToggle = document.getElementById('user-role');
+        const roleText = document.getElementById('role-text');
+        const logoutBtn = document.getElementById('logout-btn');
+        const tenantLogoutBtn = document.getElementById('tenant-logout');
+        const notificationToast = document.getElementById('notification-toast');
+        const toastTitle = document.getElementById('toast-title');
+        const toastMessage = document.getElementById('toast-message');
+        
+        // Navigation elements
+        const navLinks = document.querySelectorAll('.sidebar .nav-link');
+        const viewContainers = document.querySelectorAll('.view-container');
+        const tenantNavLinks = document.querySelectorAll('[data-tenant-view]');
+        const tenantViewContainers = document.querySelectorAll('.tenant-view-container');
+        
+        // Current user state
+        let currentUser = null;
+        let isOwner = false;
+        
+        // Toast Bootstrap object
+        const toast = new bootstrap.Toast(notificationToast);
+        
+        // Show notification
+        function showNotification(title, message, type = 'success') {
+            toastTitle.textContent = title;
+            toastMessage.textContent = message;
+            
+            // Remove previous classes
+            notificationToast.classList.remove('bg-success', 'bg-danger', 'bg-warning', 'text-white');
+            
+            // Add appropriate class based on type
+            if (type === 'success') {
+                notificationToast.classList.add('bg-success', 'text-white');
+            } else if (type === 'error') {
+                notificationToast.classList.add('bg-danger', 'text-white');
+            } else if (type === 'warning') {
+                notificationToast.classList.add('bg-warning');
+            }
+            
+            toast.show();
+        }
+        
+        // Mock API functions
+        async function login(email, password, userType) {
+            // Simulated API request
+            return new Promise((resolve) => {
+                setTimeout(() => {
+                    if (userType === 'owner') {
+                        resolve({
+                            success: true,
+                            token: 'owner_token_123',
+                            user: {
+                                id: 1,
+                                name: 'Property Owner',
+                                email: email
+                            }
+                        });
+                    } else {
+                        resolve({
+                            success: true,
+                            token: 'tenant_token_456',
+                            user: {
+                                id: 101,
+                                name: 'John Tenant',
+                                email: email,
+                                unitId: 1001,
+                                apartmentId: 1
+                            }
+                        });
+                    }
+                }, 1000);
+            });
+        }
+        
+        async function getDashboardStats() {
+            return new Promise((resolve) => {
+                setTimeout(() => {
+                    resolve({
+                        totalApartments: 5,
+                        totalUnits: 50,
+                        occupancyRate: '82%',
+                        monthlyRevenue: 'KSh 482,500'
+                    });
+                }, 1000);
+            });
+        }
+        
+        async function getApartments() {
+            return new Promise((resolve) => {
+                setTimeout(() => {
+                    resolve([
+                        { id: 1, name: 'Sunshine Apartments', location: 'Westlands, Nairobi', totalUnits: 20, occupiedUnits: 18 },
+                        { id: 2, name: 'Green View Heights', location: 'Kilimani, Nairobi', totalUnits: 15, occupiedUnits: 12 },
+                        { id: 3, name: 'Urban Residences', location: 'Lavington, Nairobi', totalUnits: 10, occupiedUnits: 7 },
+                        { id: 4, name: 'Riverside Apartments', location: 'Riverside, Nairobi', totalUnits: 12, occupiedUnits: 9 },
+                        { id: 5, name: 'Serene Towers', location: 'Parklands, Nairobi', totalUnits: 8, occupiedUnits: 5 }
+                    ]);
+                }, 1000);
+            });
+        }
+        
+        async function getUnits(apartmentId = null) {
+            return new Promise((resolve) => {
+                setTimeout(() => {
+                    const units = [
+                        { id: 1001, number: '101', apartmentId: 1, apartmentName: 'Sunshine Apartments', status: 'occupied', tenant: 'John Doe', waterReading: '543', electricReading: '1205' },
+                        { id: 1002, number: '102', apartmentId: 1, apartmentName: 'Sunshine Apartments', status: 'occupied', tenant: 'Jane Smith', waterReading: '320', electricReading: '876' },
+                        { id: 1003, number: '103', apartmentId: 1, apartmentName: 'Sunshine Apartments', status: 'vacant', tenant: null, waterReading: '0', electricReading: '0' },
+                        { id: 2001, number: '201', apartmentId: 2, apartmentName: 'Green View Heights', status: 'occupied', tenant: 'Robert Johnson', waterReading: '430', electricReading: '978' },
+                        { id: 2002, number: '202', apartmentId: 2, apartmentName: 'Green View Heights', status: 'vacant', tenant: null, waterReading: '0', electricReading: '0' }
+                    ];
+                    
+                    if (apartmentId) {
+                        const filteredUnits = units.filter(unit => unit.apartmentId === parseInt(apartmentId));
+                        resolve(filteredUnits);
+                    } else {
+                        resolve(units);
+                    }
+                }, 1000);
+            });
+        }
+        
+        async function getTenants() {
+            return new Promise((resolve) => {
+                setTimeout(() => {
+                    resolve([
+                        { id: 101, name: 'John Doe', email: 'john.doe@example.com', phone: '+254712345678', nationalId: 'ID12345678', moveInDate: '2023-01-15', unitId: 1001, unitNumber: '101', apartmentName: 'Sunshine Apartments' },
+                        { id: 102, name: 'Jane Smith', email: 'jane.smith@example.com', phone: '+254723456789', nationalId: 'ID23456789', moveInDate: '2023-03-10', unitId: 1002, unitNumber: '102', apartmentName: 'Sunshine Apartments' },
+                        { id: 103, name: 'Robert Johnson', email: 'robert.johnson@example.com', phone: '+254734567890', nationalId: 'ID34567890', moveInDate: '2023-02-22', unitId: 2001, unitNumber: '201', apartmentName: 'Green View Heights' }
+                    ]);
+                }, 1000);
+            });
+        }
+        
+        async function getBills(filters = {}) {
+            return new Promise((resolve) => {
+                setTimeout(() => {
+                    resolve([
+                        { id: 5001, unitId: 1001, unitNumber: '101', tenant: 'John Doe', type: 'water', period: 'April 2025', quantity: 23, rate: 120, amount: 2760, status: 'pending' },
+                        { id: 5002, unitId: 1001, unitNumber: '101', tenant: 'John Doe', type: 'electric', period: 'April 2025', quantity: 145, rate: 25, amount: 3625, status: 'pending' },
+                        { id: 5003, unitId: 1002, unitNumber: '102', tenant: 'Jane Smith', type: 'water', period: 'April 2025', quantity: 18, rate: 120, amount: 2160, status: 'paid' },
+                        { id: 5004, unitId: 1002, unitNumber: '102', tenant: 'Jane Smith', type: 'electric', period: 'April 2025', quantity: 132, rate: 25, amount: 3300, status: 'paid' },
+                        { id: 5005, unitId: 2001, unitNumber: '201', tenant: 'Robert Johnson', type: 'water', period: 'April 2025', quantity: 25, rate: 120, amount: 3000, status: 'overdue' }
+                    ]);
+                }, 1000);
+            });
+        }
+        
+        async function getPayments() {
+            return new Promise((resolve) => {
+                setTimeout(() => {
+                    resolve([
+                        { id: 7001, tenantId: 102, tenant: 'Jane Smith', billId: 5003, amount: 2160, date: '2025-04-15', method: 'mobile_money' },
+                        { id: 7002, tenantId: 102, tenant: 'Jane Smith', billId: 5004, amount: 3300, date: '2025-04-15', method: 'mobile_money' },
+                        { id: 7003, tenantId: 101, tenant: 'John Doe', billId: 4001, amount: 2450, date: '2025-03-28', method: 'bank_transfer' },
+                        { id: 7004, tenantId: 103, tenant: 'Robert Johnson', billId: 4005, amount: 1800, date: '2025-03-22', method: 'credit_card' }
+                    ]);
+                }, 1000);
+            });
+        }
+        
+        async function getTenantUnitDetails(tenantId) {
+            return new Promise((resolve) => {
+                setTimeout(() => {
+                    resolve({
+                        apartment: 'Sunshine Apartments',
+                        unitNumber: '101',
+                        moveInDate: '2023-01-15',
+                        waterReading: '543',
+                        electricReading: '1205'
+                    });
+                }, 1000);
+            });
+        }
+        
+        async function getTenantBills(tenantId, filters = {}) {
+            return new Promise((resolve) => {
+                setTimeout(() => {
+                    resolve([
+                        { id: 5001, type: 'water', period: 'April 2025', quantity: 23, rate: 120, amount: 2760, status: 'pending' },
+                        { id: 5002, type: 'electric', period: 'April 2025', quantity: 145, rate: 25, amount: 3625, status: 'pending' },
+                        { id: 4001, type: 'water', period: 'March 2025', quantity: 20, rate: 120, amount: 2400, status: 'paid' },
+                        { id: 4002, type: 'electric', period: 'March 2025', quantity: 130, rate: 25, amount: 3250, status: 'paid' }
+                    ]);
+                }, 1000);
+            });
+        }
+        
+        async function getTenantPayments(tenantId) {
+            return new Promise((resolve) => {
+                setTimeout(() => {
+                    resolve([
+                        { id: 7003, billId: 4001, billType: 'Water - March 2025', amount: 2400, date: '2025-03-28', method: 'Bank Transfer' },
+                        { id: 7004, billId: 4002, billType: 'Electricity - March 2025', amount: 3250, date: '2025-03-28', method: 'Bank Transfer' }
+                    ]);
+                }, 1000);
+            });
+        }
+        
+        async function getBillDetails(billId) {
+            return new Promise((resolve) => {
+                setTimeout(() => {
+                    resolve({
+                        id: billId,
+                        date: '2025-04-01',
+                        dueDate: '2025-04-15',
+                        tenant: 'John Doe\nUnit 101, Sunshine Apartments',
+                        status: 'pending',
+                        items: [
+                            { description: 'Water Consumption', quantity: '23 units', rate: 'KSh 120', amount: 'KSh 2,760' }
+                        ],
+                        subtotal: 'KSh 2,760',
+                        tax: 'KSh 441.60',
+                        total: 'KSh 3,201.60'
+                    });
+                }, 1000);
+            });
+        }
+        
+        // Chart initialization
+        function initializeCharts() {
+            // Revenue chart
+            const revenueCtx = document.getElementById('revenue-chart').getContext('2d');
+            new Chart(revenueCtx, {
+                type: 'bar',
+                data: {
+                    labels: ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun'],
+                    datasets: [{
+                        label: 'Monthly Revenue (KSh)',
+                        data: [420000, 458000, 443000, 482500, 0, 0],
+                        backgroundColor: 'rgba(75, 192, 192, 0.6)',
+                        borderColor: 'rgba(75, 192, 192, 1)',
+                        borderWidth: 1
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            ticks: {
+                                callback: function(value) {
+                                    return 'KSh ' + value.toLocaleString();
+                                }
+                            }
+                        }
+                    }
+                }
+            });
+            
+            // Occupancy chart
+            const occupancyCtx = document.getElementById('occupancy-chart').getContext('2d');
+            new Chart(occupancyCtx, {
+                type: 'line',
+                data: {
+                    labels: ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun'],
+                    datasets: [{
+                        label: 'Occupancy Rate (%)',
+                        data: [75, 78, 80, 82, 0, 0],
+                        backgroundColor: 'rgba(54, 162, 235, 0.2)',
+                        borderColor: 'rgba(54, 162, 235, 1)',
+                        borderWidth: 2,
+                        tension: 0.3
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            max: 100,
+                            ticks: {
+                                callback: function(value) {
+                                    return value + '%';
+                                }
+                            }
+                        }
+                    }
+                }
+            });
+            
+            // Initialize reports page charts
+            const revenueMonthlyCtx = document.getElementById('revenue-monthly-chart').getContext('2d');
+            new Chart(revenueMonthlyCtx, {
+                type: 'bar',
+                data: {
+                    labels: ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'],
+                    datasets: [{
+                        label: 'Monthly Revenue (KSh)',
+                        data: [420000, 458000, 443000, 482500, 0, 0, 0, 0, 0, 0, 0, 0],
+                        backgroundColor: 'rgba(75, 192, 192, 0.6)',
+                        borderColor: 'rgba(75, 192, 192, 1)',
+                        borderWidth: 1
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            ticks: {
+                                callback: function(value) {
+                                    return 'KSh ' + value.toLocaleString();
+                                }
+                            }
+                        }
+                    }
+                }
+            });
+            
+            const occupancyRateCtx = document.getElementById('occupancy-rate-chart').getContext('2d');
+            new Chart(occupancyRateCtx, {
+                type: 'line',
+                data: {
+                    labels: ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'],
+                    datasets: [{
+                        label: 'Occupancy Rate (%)',
+                        data: [75, 78, 80, 82, 0, 0, 0, 0, 0, 0, 0, 0],
+                        backgroundColor: 'rgba(54, 162, 235, 0.2)',
+                        borderColor: 'rgba(54, 162, 235, 1)',
+                        borderWidth: 2,
+                        tension: 0.3
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            max: 100,
+                            ticks: {
+                                callback: function(value) {
+                                    return value + '%';
+                                }
+                            }
+                        }
+                    }
+                }
+            });
+            
+            const paymentStatusCtx = document.getElementById('payment-status-chart').getContext('2d');
+            new Chart(paymentStatusCtx, {
+                type: 'pie',
+                data: {
+                    labels: ['Paid', 'Pending', 'Overdue'],
+                    datasets: [{
+                        data: [65, 25, 10],
+                        backgroundColor: [
+                            'rgba(75, 192, 192, 0.6)',
+                            'rgba(255, 205, 86, 0.6)',
+                            'rgba(255, 99, 132, 0.6)'
+                        ],
+                        borderColor: [
+                            'rgba(75, 192, 192, 1)',
+                            'rgba(255, 205, 86, 1)',
+                            'rgba(255, 99, 132, 1)'
+                        ],
+                        borderWidth: 1
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            position: 'bottom'
+                        }
+                    }
+                }
+            });
+        }
+        
+        // Load dashboard data
+        async function loadDashboardData() {
+            try {
+                const stats = await getDashboardStats();
+                
+                // Update dashboard stats
+                document.getElementById('total-apartments').textContent = stats.totalApartments;
+                document.getElementById('total-units').textContent = stats.totalUnits;
+                document.getElementById('occupancy-rate').textContent = stats.occupancyRate;
+                document.getElementById('monthly-revenue').textContent = stats.monthlyRevenue;
+                
+                // Load recent payments
+                const recentPayments = await getPayments();
+                const recentPaymentsTable = document.getElementById('recent-payments');
+                recentPaymentsTable.innerHTML = '';
+                
+                recentPayments.slice(0, 4).forEach(payment => {
+                    const row = document.createElement('tr');
+                    row.innerHTML = `
+                        <td>${payment.tenant}</td>
+                        <td>KSh ${payment.amount.toLocaleString()}</td>
+                        <td>${new Date(payment.date).toLocaleDateString()}</td>
+                        <td><span class="badge bg-success">Paid</span></td>
+                    `;
+                    recentPaymentsTable.appendChild(row);
+                });
+                
+                // Load outstanding bills
+                const bills = await getBills();
+                const outstandingBills = bills.filter(bill => bill.status !== 'paid');
+                const outstandingBillsTable = document.getElementById('outstanding-bills');
+                outstandingBillsTable.innerHTML = '';
+                
+                outstandingBills.slice(0, 4).forEach(bill => {
+                    const row = document.createElement('tr');
+                    const statusClass = bill.status === 'overdue' ? 'bg-danger' : 'bg-warning';
+                    row.innerHTML = `
+                        <td>${bill.unitNumber}</td>
+                        <td>${bill.type.charAt(0).toUpperCase() + bill.type.slice(1)}</td>
+                        <td>KSh ${bill.amount.toLocaleString()}</td>
+                        <td><span class="badge ${statusClass}">${bill.status.charAt(0).toUpperCase() + bill.status.slice(1)}</span></td>
+                    `;
+                    outstandingBillsTable.appendChild(row);
+                });
+                
+            } catch (error) {
+                console.error('Error loading dashboard data:', error);
+                showNotification('Error', 'Failed to load dashboard data', 'error');
+            }
+        }
+        
+        // Load apartments data
+        async function loadApartmentsData() {
+            try {
+                const apartments = await getApartments();
+                const apartmentsTable = document.getElementById('apartments-table');
+                apartmentsTable.innerHTML = '';
+                
+                apartments.forEach(apartment => {
+                    const row = document.createElement('tr');
+                    row.innerHTML = `
+                        <td>${apartment.id}</td>
+                        <td>${apartment.name}</td>
+                        <td>${apartment.location}</td>
+                        <td>${apartment.totalUnits}</td>
+                        <td>${apartment.occupiedUnits}</td>
+                        <td>
+                            <button class="btn btn-sm btn-info me-1" onclick="viewUnits(${apartment.id})">
+                                <i class="fas fa-door-open"></i>
+                            </button>
+                            <button class="btn btn-sm btn-primary me-1" onclick="editApartment(${apartment.id})">
+                                <i class="fas fa-edit"></i>
+                            </button>
+                            <button class="btn btn-sm btn-danger" onclick="deleteApartment(${apartment.id})">
+                                <i class="fas fa-trash"></i>
+                            </button>
+                        </td>
+                    `;
+                    apartmentsTable.appendChild(row);
+                });
+                
+                // Also populate apartment filters in other forms
+                const apartmentFilters = document.querySelectorAll('#apartment-filter, #unit-apartment');
+                apartmentFilters.forEach(select => {
+                    // Keep the first option (if any) and remove the rest
+                    const firstOption = select.querySelector('option:first-child');
+                    select.innerHTML = '';
+                    if (firstOption) {
+                        select.appendChild(firstOption);
+                    }
+                    
+                    apartments.forEach(apartment => {
+                        const option = document.createElement('option');
+                        option.value = apartment.id;
+                        option.textContent = apartment.name;
+                        select.appendChild(option);
+                    });
+                });
+                
+            } catch (error) {
+                console.error('Error loading apartments data:', error);
+                showNotification('Error', 'Failed to load apartments data', 'error');
+            }
+        }
+        
+        // Load units data
+        async function loadUnitsData(apartmentId = null) {
+            try {
+                const units = await getUnits(apartmentId);
+                const unitsTable = document.getElementById('units-table');
+                unitsTable.innerHTML = '';
+                
+                units.forEach(unit => {
+                    const row = document.createElement('tr');
+                    const statusClass = unit.status === 'occupied' ? 'bg-success' : 'bg-secondary';
+                    
+                    row.innerHTML = `
+                        <td>${unit.number}</td>
+                        <td>${unit.apartmentName}</td>
+                        <td><span class="badge ${statusClass}">${unit.status.charAt(0).toUpperCase() + unit.status.slice(1)}</span></td>
+                        <td>${unit.tenant || '-'}</td>
+                        <td>${unit.waterReading}</td>
+                        <td>${unit.electricReading}</td>
+                        <td>
+                            <button class="btn btn-sm btn-info me-1" onclick="recordReading(${unit.id})">
+                                <i class="fas fa-tachometer-alt"></i>
+                            </button>
+                            <button class="btn btn-sm btn-primary me-1" onclick="editUnit(${unit.id})">
+                                <i class="fas fa-edit"></i>
+                            </button>
+                            <button class="btn btn-sm btn-warning me-1" onclick="assignTenant(${unit.id})">
+                                <i class="fas fa-user-plus"></i>
+                            </button>
+                            <button class="btn btn-sm btn-danger" onclick="deleteUnit(${unit.id})">
+                                <i class="fas fa-trash"></i>
+                            </button>
+                        </td>
+                    `;
+                    unitsTable.appendChild(row);
+                });
+                
+                // Also populate unit filters in other forms
+                const unitFilters = document.querySelectorAll('#unit-filter, #reading-unit, #tenant-unit-select');
+                unitFilters.forEach(select => {
+                    // Keep the first option (if any) and remove the rest
+                    const firstOption = select.querySelector('option:first-child');
+                    select.innerHTML = '';
+                    if (firstOption) {
+                        select.appendChild(firstOption);
+                    }
+                    
+                    units.forEach(unit => {
+                        const option = document.createElement('option');
+                        option.value = unit.id;
+                        option.textContent = `${unit.number} (${unit.apartmentName})`;
+                        select.appendChild(option);
+                    });
+                });
+                
+            } catch (error) {
+                console.error('Error loading units data:', error);
+                showNotification('Error', 'Failed to load units data', 'error');
+            }
+        }
+        
+        // Load tenants data
+        async function loadTenantsData() {
+            try {
+                const tenants = await getTenants();
+                const tenantsTable = document.getElementById('tenants-table');
+                tenantsTable.innerHTML = '';
+                
+                tenants.forEach(tenant => {
+                    const row = document.createElement('tr');
+                    row.innerHTML = `
+                        <td>${tenant.id}</td>
+                        <td>${tenant.name}</td>
+                        <td>${tenant.email}</td>
+                        <td>${tenant.phone}</td>
+                        <td>${tenant.nationalId}</td>
+                        <td>${new Date(tenant.moveInDate).toLocaleDateString()}</td>
+                        <td>${tenant.unitNumber} (${tenant.apartmentName})</td>
+                        <td>
+                            <button class="btn btn-sm btn-primary me-1" onclick="editTenant(${tenant.id})">
+                                <i class="fas fa-edit"></i>
+                            </button>
+                            <button class="btn btn-sm btn-danger" onclick="deleteTenant(${tenant.id})">
+                                <i class="fas fa-trash"></i>
+                            </button>
+                        </td>
+                    `;
+                    tenantsTable.appendChild(row);
+                });
+                
+                // Also populate tenant dropdown in payment form
+                const tenantSelect = document.getElementById('payment-tenant');
+                tenantSelect.innerHTML = '<option value="">Select Tenant</option>';
+                
+                tenants.forEach(tenant => {
+                    const option = document.createElement('option');
+                    option.value = tenant.id;
+                    option.textContent = `${tenant.name} (${tenant.unitNumber})`;
+                    tenantSelect.appendChild(option);
+                });
+                
+            } catch (error) {
+                console.error('Error loading tenants data:', error);
+                showNotification('Error', 'Failed to load tenants data', 'error');
+            }
+        }
+        
+        // Load bills data
+        async function loadBillsData(filters = {}) {
+            try {
+                const bills = await getBills(filters);
+                const billsTable = document.getElementById('bills-table');
+                billsTable.innerHTML = '';
+                
+                bills.forEach(bill => {
+                    const row = document.createElement('tr');
+                    let statusClass = 'bg-warning';
+                    if (bill.status === 'paid') {
+                        statusClass = 'bg-success';
+                    } else if (bill.status === 'overdue') {
+                        statusClass = 'bg-danger';
+                    }
+                    
+                    row.innerHTML = `
+                        <td>${bill.id}</td>
+                        <td>${bill.unitNumber}</td>
+                        <td>${bill.tenant}</td>
+                        <td>${bill.type.charAt(0).toUpperCase() + bill.type.slice(1)}</td>
+                        <td>${bill.period}</td>
+                        <td>${bill.quantity}</td>
+                        <td>KSh ${bill.amount.toLocaleString()}</td>
+                        <td><span class="badge ${statusClass}">${bill.status.charAt(0).toUpperCase() + bill.status.slice(1)}</span></td>
+                        <td>
+                            <button class="btn btn-sm btn-info me-1" onclick="viewBill(${bill.id})">
+                                <i class="fas fa-eye"></i>
+                            </button>
+                            <button class="btn btn-sm btn-primary me-1" onclick="sendReminder(${bill.id})">
+                                <i class="fas fa-envelope"></i>
+                            </button>
+                            <button class="btn btn-sm btn-success" onclick="markPaid(${bill.id})">
+                                <i class="fas fa-check"></i>
+                            </button>
+                        </td>
+                    `;
+                    billsTable.appendChild(row);
+                });
+                
+                // Also populate bill dropdown in payment form
+                const billSelect = document.getElementById('payment-bill');
+                billSelect.innerHTML = '<option value="">Select Bill</option>';
+                
+                bills.filter(bill => bill.status !== 'paid').forEach(bill => {
+                    const option = document.createElement('option');
+                    option.value = bill.id;
+                    option.textContent = `#${bill.id} - ${bill.tenant} - ${bill.type} (KSh ${bill.amount})`;
+                    billSelect.appendChild(option);
+                });
+                
+            } catch (error) {
+                console.error('Error loading bills data:', error);
+                showNotification('Error', 'Failed to load bills data', 'error');
+            }
+        }
+        
+        // Load payments data
+        async function loadPaymentsData() {
+            try {
+                const payments = await getPayments();
+                const paymentsTable = document.getElementById('payments-table');
+                paymentsTable.innerHTML = '';
+                
+                payments.forEach(payment => {
+                    const row = document.createElement('tr');
+                    row.innerHTML = `
+                        <td>${payment.id}</td>
+                        <td>${payment.tenant}</td>
+                        <td>#${payment.billId}</td>
+                        <td>KSh ${payment.amount.toLocaleString()}</td>
+                        <td>${new Date(payment.date).toLocaleDateString()}</td>
+                        <td>${formatPaymentMethod(payment.method)}</td>
+                        <td>
+                            <button class="btn btn-sm btn-info" onclick="viewPayment(${payment.id})">
+                                <i class="fas fa-eye"></i>
+                            </button>
+                        </td>
+                    `;
+                    paymentsTable.appendChild(row);
+                });
+            } catch (error) {
+                console.error('Error loading payments data:', error);
+                showNotification('Error', 'Failed to load payments data', 'error');
+            }
+        }
+        
+        // Load tenant unit details
+        async function loadTenantUnitDetails() {
+            try {
+                const unitDetails = await getTenantUnitDetails(currentUser.id);
+                
+                document.getElementById('tenant-apartment').textContent = unitDetails.apartment;
+                document.getElementById('tenant-unit-number').textContent = unitDetails.unitNumber;
+                document.getElementById('tenant-move-in-date').textContent = new Date(currentUser.moveInDate || '2023-01-15').toLocaleDateString();
+                document.getElementById('tenant-water-reading').textContent = unitDetails.waterReading;
+                document.getElementById('tenant-electric-reading').textContent = unitDetails.electricReading;
+                
+                // Load recent bills for tenant dashboard
+                const bills = await getTenantBills(currentUser.id);
+                const recentBillsTable = document.getElementById('tenant-recent-bills');
+                recentBillsTable.innerHTML = '';
+                
+                bills.slice(0, 4).forEach(bill => {
+                    const row = document.createElement('tr');
+                    let statusClass = 'bg-warning';
+                    if (bill.status === 'paid') {
+                        statusClass = 'bg-success';
+                    } else if (bill.status === 'overdue') {
+                        statusClass = 'bg-danger';
+                    }
+                    
+                    row.innerHTML = `
+                        <td>${bill.id}</td>
+                        <td>${bill.type.charAt(0).toUpperCase() + bill.type.slice(1)}</td>
+                        <td>${bill.period}</td>
+                        <td>KSh ${bill.amount.toLocaleString()}</td>
+                        <td><span class="badge ${statusClass}">${bill.status.charAt(0).toUpperCase() + bill.status.slice(1)}</span></td>
+                        <td>
+                            <button class="btn btn-sm btn-info me-1" onclick="viewTenantBill(${bill.id})">
+                                <i class="fas fa-eye"></i>
+                            </button>
+                            ${bill.status !== 'paid' ? `
+                            <button class="btn btn-sm btn-success" onclick="payTenantBill(${bill.id})">
+                                <i class="fas fa-credit-card"></i>
+                            </button>
+                            ` : ''}
+                        </td>
+                    `;
+                    recentBillsTable.appendChild(row);
+                });
+                
+            } catch (error) {
+                console.error('Error loading tenant unit details:', error);
+                showNotification('Error', 'Failed to load your unit details', 'error');
+            }
+        }
+        
+        // Load tenant bills
+        async function loadTenantBillsData(filters = {}) {
+            try {
+                const bills = await getTenantBills(currentUser.id, filters);
+                const billsTable = document.getElementById('tenant-bills-table');
+                billsTable.innerHTML = '';
+                
+                bills.forEach(bill => {
+                    const row = document.createElement('tr');
+                    let statusClass = 'bg-warning';
+                    if (bill.status === 'paid') {
+                        statusClass = 'bg-success';
+                    } else if (bill.status === 'overdue') {
+                        statusClass = 'bg-danger';
+                    }
+                    
+                    row.innerHTML = `
+                        <td>${bill.id}</td>
+                        <td>${bill.type.charAt(0).toUpperCase() + bill.type.slice(1)}</td>
+                        <td>${bill.period}</td>
+                        <td>${bill.quantity}</td>
+                        <td>KSh ${bill.rate}</td>
+                        <td>KSh ${bill.amount.toLocaleString()}</td>
+                        <td><span class="badge ${statusClass}">${bill.status.charAt(0).toUpperCase() + bill.status.slice(1)}</span></td>
+                        <td>
+                            <button class="btn btn-sm btn-info me-1" onclick="viewTenantBill(${bill.id})">
+                                <i class="fas fa-eye"></i>
+                            </button>
+                            ${bill.status !== 'paid' ? `
+                            <button class="btn btn-sm btn-success" onclick="payTenantBill(${bill.id})">
+                                <i class="fas fa-credit-card"></i>
+                            </button>
+                            ` : ''}
+                        </td>
+                    `;
+                    billsTable.appendChild(row);
+                });
+                
+                // Load payment history
+                const payments = await getTenantPayments(currentUser.id);
+                const paymentsTable = document.getElementById('tenant-payments-table');
+                paymentsTable.innerHTML = '';
+                
+                payments.forEach(payment => {
+                    const row = document.createElement('tr');
+                    row.innerHTML = `
+                        <td>${payment.id}</td>
+                        <td>${payment.billType}</td>
+                        <td>KSh ${payment.amount.toLocaleString()}</td>
+                        <td>${new Date(payment.date).toLocaleDateString()}</td>
+                        <td>${payment.method}</td>
+                    `;
+                    paymentsTable.appendChild(row);
+                });
+                
+            } catch (error) {
+                console.error('Error loading tenant bills:', error);
+                showNotification('Error', 'Failed to load your bills', 'error');
+            }
+        }
+        
+        // Format payment method for display
+        function formatPaymentMethod(method) {
+            const methodMap = {
+                'cash': 'Cash',
+                'bank_transfer': 'Bank Transfer',
+                'mobile_money': 'Mobile Money',
+                'credit_card': 'Credit Card'
+            };
+            return methodMap[method] || method;
+        }
+        
+        // Handle bill view
+        window.viewBill = async function(billId) {
+            try {
+                const billModal = new bootstrap.Modal(document.getElementById('billViewModal'));
+                const billDetails = await getBillDetails(billId);
+                
+                document.getElementById('view-bill-id').textContent = billDetails.id;
+                document.getElementById('view-bill-date').textContent = new Date(billDetails.date).toLocaleDateString();
+                document.getElementById('view-bill-due-date').textContent = new Date(billDetails.dueDate).toLocaleDateString();
+                document.getElementById('view-bill-tenant').innerHTML = billDetails.tenant;
+                
+                const statusElement = document.getElementById('view-bill-status');
+                statusElement.textContent = billDetails.status.charAt(0).toUpperCase() + billDetails.status.slice(1);
+                statusElement.className = 'badge';
+                if (billDetails.status === 'paid') {
+                    statusElement.classList.add('bg-success');
+                } else if (billDetails.status === 'overdue') {
+                    statusElement.classList.add('bg-danger');
+                } else {
+                    statusElement.classList.add('bg-warning');
+                }
+                
+                const billDetailsTable = document.getElementById('view-bill-details');
+                billDetailsTable.innerHTML = '';
+                
+                billDetails.items.forEach(item => {
+                    const row = document.createElement('tr');
+                    row.innerHTML = `
+                        <td>${item.description}</td>
+                        <td>${item.quantity}</td>
+                        <td>${item.rate}</td>
+                        <td>${item.amount}</td>
+                    `;
+                    billDetailsTable.appendChild(row);
+                });
+                
+                document.getElementById('view-bill-subtotal').textContent = billDetails.subtotal;
+                document.getElementById('view-bill-tax').textContent = billDetails.tax;
+                document.getElementById('view-bill-total').textContent = billDetails.total;
+                
+                const payBillBtn = document.getElementById('pay-bill-btn');
+                if (billDetails.status === 'paid') {
+                    payBillBtn.style.display = 'none';
+                } else {
+                    payBillBtn.style.display = 'inline-block';
+                    payBillBtn.onclick = () => openBillPayment(billId);
+                }
+                
+                billModal.show();
+                
+            } catch (error) {
+                console.error('Error viewing bill:', error);
+                showNotification('Error', 'Failed to load bill details', 'error');
+            }
+        };
+        
+        // Handle tenant bill view
+        window.viewTenantBill = function(billId) {
+            viewBill(billId);
+        };
+        
+        // Handle bill payment
+        window.payTenantBill = function(billId) {
+            openBillPayment(billId);
+        };
+        
+        // Open bill payment modal
+        async function openBillPayment(billId) {
+            try {
+                const billDetails = await getBillDetails(billId);
+                const paymentModal = new bootstrap.Modal(document.getElementById('billPaymentModal'));
+                
+                document.getElementById('pay-bill-id').textContent = billDetails.id;
+                document.getElementById('pay-bill-type').textContent = billDetails.items[0].description;
+                document.getElementById('pay-bill-period').textContent = billDetails.date;
+                document.getElementById('pay-bill-amount').textContent = billDetails.total;
+                document.getElementById('pay-bill-status').textContent = billDetails.status.charAt(0).toUpperCase() + billDetails.status.slice(1);
+                
+                document.getElementById('pay-amount').value = billDetails.total.replace(/[^0-9.]/g, '');
+                
+                paymentModal.show();
+                
+            } catch (error) {
+                console.error('Error opening bill payment:', error);
+                showNotification('Error', 'Failed to load bill payment details', 'error');
+            }
+        }
+        
+        // Handle payment method change
+        document.getElementById('pay-method').addEventListener('change', function() {
+            const mobileMoneyDetails = document.getElementById('mobile-money-details');
+            const cardDetails = document.getElementById('card-details');
+            const bankDetails = document.getElementById('bank-details');
+            
+            mobileMoneyDetails.classList.add('d-none');
+            cardDetails.classList.add('d-none');
+            bankDetails.classList.add('d-none');
+            
+            if (this.value === 'mobile_money') {
+                mobileMoneyDetails.classList.remove('d-none');
+            } else if (this.value === 'credit_card') {
+                cardDetails.classList.remove('d-none');
+            } else if (this.value === 'bank_transfer') {
+                bankDetails.classList.remove('d-none');
+            }
+        });
+        
+        // Make payment button handler
+        document.getElementById('make-payment-btn').addEventListener('click', function() {
+            const billId = document.getElementById('pay-bill-id').textContent;
+            const amount = document.getElementById('pay-amount').value;
+            const method = document.getElementById('pay-method').value;
+            
+            if (!amount) {
+                showNotification('Error', 'Please enter payment amount', 'error');
+                return;
+            }
+            
+            // Validate payment details based on method
+            if (method === 'mobile_money') {
+                const phoneNumber = document.getElementById('phone-number').value;
+                if (!phoneNumber) {
+                    showNotification('Error', 'Please enter your phone number', 'error');
+                    return;
+                }
+            } else if (method === 'credit_card') {
+                const cardNumber = document.getElementById('card-number').value;
+                const cardExpiry = document.getElementById('card-expiry').value;
+                const cardCvv = document.getElementById('card-cvv').value;
+                
+                if (!cardNumber || !cardExpiry || !cardCvv) {
+                    showNotification('Error', 'Please enter all card details', 'error');
+                    return;
+                }
+            } else if (method === 'bank_transfer') {
+                const transferReference = document.getElementById('transfer-reference').value;
+                if (!transferReference) {
+                    showNotification('Error', 'Please enter transfer reference number', 'error');
+                    return;
+                }
+            }
+            
+            // Simulate payment processing
+            const modal = bootstrap.Modal.getInstance(document.getElementById('billPaymentModal'));
+            modal.hide();
+            
+            showNotification('Success', 'Payment processed successfully', 'success');
+            
+            // If on tenant dashboard, refresh bills
+            if (!isOwner) {
+                loadTenantUnitDetails();
+                loadTenantBillsData();
+            }
+        });
+        
+        // Email reminder handler
+        window.sendReminder = function(billId) {
+            showNotification('Success', 'Payment reminder sent successfully', 'success');
+        };
+        
+        // Mark bill as paid handler
+        window.markPaid = function(billId) {
+            showNotification('Success', 'Bill marked as paid', 'success');
+            loadBillsData();
+        };
+        
+        // View payment handler
+        window.viewPayment = function(paymentId) {
+            showNotification('Info', 'Payment details feature will be added in a future update', 'info');
+        };
+        
+        // View units by apartment handler
+        window.viewUnits = function(apartmentId) {
+            document.getElementById('apartment-filter').value = apartmentId;
+            
+            // Switch to units view
+            navLinks.forEach(link => link.classList.remove('active'));
+            viewContainers.forEach(container => container.classList.remove('active'));
+            
+            const unitsNavLink = document.querySelector('[data-view="units"]');
+            unitsNavLink.classList.add('active');
+            document.getElementById('units-view').classList.add('active');
+            
+            loadUnitsData(apartmentId);
+        };
+        
+        // Edit apartment handler
+        window.editApartment = function(apartmentId) {
+            // Get apartment data and populate form
+            document.getElementById('apartmentModalLabel').textContent = 'Edit Apartment';
+            document.getElementById('apartment-id').value = apartmentId;
+            
+            // Show modal
+            const apartmentModal = new bootstrap.Modal(document.getElementById('apartmentModal'));
+            apartmentModal.show();
+        };
+        
+        // Delete apartment handler
+        window.deleteApartment = function(apartmentId) {
+            if (confirm('Are you sure you want to delete this apartment?')) {
+                showNotification('Success', 'Apartment deleted successfully', 'success');
+                loadApartmentsData();
+            }
+        };
+        
+        // Edit unit handler
+        window.editUnit = function(unitId) {
+            // Get unit data and populate form
+            document.getElementById('unitModalLabel').textContent = 'Edit Unit';
+            document.getElementById('unit-id').value = unitId;
+            
+            // Show modal
+            const unitModal = new bootstrap.Modal(document.getElementById('unitModal'));
+            unitModal.show();
+        };
+        
+        // Assign tenant handler
+        window.assignTenant = function(unitId) {
+            // Set selected unit in tenant form
+            document.getElementById('tenant-unit-select').value = unitId;
+            
+            // Show tenant modal
+            const tenantModal = new bootstrap.Modal(document.getElementById('tenantModal'));
+            tenantModal.show();
+        };
+        
+        // Delete unit handler
+        window.deleteUnit = function(unitId) {
+            if (confirm('Are you sure you want to delete this unit?')) {
+                showNotification('Success', 'Unit deleted successfully', 'success');
+                loadUnitsData();
+            }
+        };
+        
+        // Record meter reading handler
+        window.recordReading = function(unitId) {
+            // Set selected unit in reading form
+            document.getElementById('reading-unit').value = unitId;
+            
+            // Show reading modal
+            const readingModal = new bootstrap.Modal(document.getElementById('readingModal'));
+            readingModal.show();
+        };
+        
+        // Edit tenant handler
+        window.editTenant = function(tenantId) {
+            // Get tenant data and populate form
+            document.getElementById('tenantModalLabel').textContent = 'Edit Tenant';
+            document.getElementById('tenant-id-input').value = tenantId;
+            
+            // Show modal
+            const tenantModal = new bootstrap.Modal(document.getElementById('tenantModal'));
+            tenantModal.show();
+        };
+        
+        // Delete tenant handler
+        window.deleteTenant = function(tenantId) {
+            if (confirm('Are you sure you want to delete this tenant?')) {
+                showNotification('Success', 'Tenant deleted successfully', 'success');
+                loadTenantsData();
+            }
+        };
+        
+        // Save forms
+        document.getElementById('save-apartment-btn').addEventListener('click', function() {
+            const form = document.getElementById('apartment-form');
+            if (!form.checkValidity()) {
+                form.reportValidity();
+                return;
+            }
+            
+            const apartmentId = document.getElementById('apartment-id').value;
+            const apartmentName = document.getElementById('apartment-name').value;
+            const location = document.getElementById('apartment-location').value;
+            
+            // Close modal
+            const modal = bootstrap.Modal.getInstance(document.getElementById('apartmentModal'));
+            modal.hide();
+            
+            showNotification('Success', `Apartment ${apartmentName} saved successfully`, 'success');
+            
+            // Reset form
+            form.reset();
+            document.getElementById('apartment-id').value = '';
+            document.getElementById('apartmentModalLabel').textContent = 'Add Apartment';
+            
+            loadApartmentsData();
+        });
+        
+        document.getElementById('save-unit-btn').addEventListener('click', function() {
+            const form = document.getElementById('unit-form');
+            if (!form.checkValidity()) {
+                form.reportValidity();
+                return;
+            }
+            
+            const unitId = document.getElementById('unit-id').value;
+            const apartmentId = document.getElementById('unit-apartment').value;
+            const unitNumber = document.getElementById('unit-number').value;
+            
+            // Close modal
+            const modal = bootstrap.Modal.getInstance(document.getElementById('unitModal'));
+            modal.hide();
+            
+            showNotification('Success', `Unit ${unitNumber} saved successfully`, 'success');
+            
+            // Reset form
+            form.reset();
+            document.getElementById('unit-id').value = '';
+            document.getElementById('unitModalLabel').textContent = 'Add Unit';
+            
+            loadUnitsData();
+        });
+        
+        document.getElementById('save-tenant-btn').addEventListener('click', function() {
+            const form = document.getElementById('tenant-form');
+            if (!form.checkValidity()) {
+                form.reportValidity();
+                return;
+            }
+            
+            // Close modal
+            const modal = bootstrap.Modal.getInstance(document.getElementById('tenantModal'));
+            modal.hide();
+            
+            showNotification('Success', 'Tenant saved successfully', 'success');
+            
+            // Reset form
+            form.reset();
+            document.getElementById('tenant-id-input').value = '';
+            document.getElementById('tenantModalLabel').textContent = 'Add Tenant';
+            
+            loadTenantsData();
+            loadUnitsData();
+        });
+        
+        document.getElementById('save-reading-btn').addEventListener('click', function() {
+            const form = document.getElementById('reading-form');
+            if (!form.checkValidity()) {
+                form.reportValidity();
+                return;
+            }
+            
+            // Close modal
+            const modal = bootstrap.Modal.getInstance(document.getElementById('readingModal'));
+            modal.hide();
+            
+            showNotification('Success', 'Meter reading recorded successfully', 'success');
+            
+            // Reset form
+            form.reset();
+            
+            loadUnitsData();
+        });
+        
+        document.getElementById('save-payment-btn').addEventListener('click', function() {
+            const form = document.getElementById('payment-form');
+            if (!form.checkValidity()) {
+                form.reportValidity();
+                return;
+            }
+            
+            // Close modal
+            const modal = bootstrap.Modal.getInstance(document.getElementById('paymentModal'));
+            modal.hide();
+            
+            showNotification('Success', 'Payment recorded successfully', 'success');
+            
+            // Reset form
+            form.reset();
+            
+            loadPaymentsData();
+            loadBillsData();
+        });
+        
+        // Generate bills button handler
+        document.getElementById('generate-bills-btn').addEventListener('click', function() {
+            showNotification('Success', 'Monthly bills generated successfully', 'success');
+            loadBillsData();
+        });
+        
+        // Download bill PDF handler
+        document.getElementById('download-bill-btn').addEventListener('click', function() {
+            showNotification('Info', 'Downloading bill as PDF...', 'info');
+        });
+        
+        // Settings form handlers
+        document.getElementById('rates-form').addEventListener('submit', function(e) {
+            e.preventDefault();
+            showNotification('Success', 'Utility rates updated successfully', 'success');
+        });
+        
+        document.getElementById('email-templates-form').addEventListener('submit', function(e) {
+            e.preventDefault();
+            showNotification('Success', 'Email template saved successfully', 'success');
+        });
+        
+        document.getElementById('account-settings-form').addEventListener('submit', function(e) {
+            e.preventDefault();
+            
+            const name = document.getElementById('owner-name-input').value;
+            document.getElementById('owner-name').textContent = name;
+            
+            showNotification('Success', 'Account settings updated successfully', 'success');
+        });
+        
+        document.getElementById('tenant-profile-form').addEventListener('submit', function(e) {
+            e.preventDefault();
+            
+            const name = document.getElementById('tenant-name-input').value;
+            document.getElementById('tenant-name').textContent = name;
+            
+            showNotification('Success', 'Profile updated successfully', 'success');
+        });
+        
+        document.getElementById('tenant-password-form').addEventListener('submit', function(e) {
+            e.preventDefault();
+            
+            const currentPassword = document.getElementById('tenant-current-password').value;
+            const newPassword = document.getElementById('tenant-new-password').value;
+            const confirmPassword = document.getElementById('tenant-confirm-password').value;
+            
+            if (!currentPassword || !newPassword || !confirmPassword) {
+                showNotification('Error', 'Please fill all password fields', 'error');
+                return;
+            }
+            
+            if (newPassword !== confirmPassword) {
+                showNotification('Error', 'New passwords do not match', 'error');
+                return;
+            }
+            
+            showNotification('Success', 'Password changed successfully', 'success');
+            
+            // Reset form
+            e.target.reset();
+        });
+        
+        // Reports form handler
+        document.getElementById('report-form').addEventListener('submit', function(e) {
+            e.preventDefault();
+            
+            const reportType = document.getElementById('report-type').value;
+            const startDate = document.getElementById('start-date').value;
+            const endDate = document.getElementById('end-date').value;
+            
+            if (!startDate || !endDate) {
+                showNotification('Error', 'Please select start and end dates', 'error');
+                return;
+            }
+            
+            showNotification('Success', `${reportType.charAt(0).toUpperCase() + reportType.slice(1)} report generated successfully`, 'success');
+        });
+        
+        // Apply filters buttons
+        document.getElementById('apply-filters-btn').addEventListener('click', function() {
+            const month = document.getElementById('month-filter').value;
+            const status = document.getElementById('status-filter').value;
+            const unit = document.getElementById('unit-filter').value;
+            
+            loadBillsData({ month, status, unit });
+        });
+        
+        document.getElementById('tenant-apply-filters-btn').addEventListener('click', function() {
+            const month = document.getElementById('tenant-month-filter').value;
+            const status = document.getElementById('tenant-status-filter').value;
+            
+            loadTenantBillsData({ month, status });
+        });
+        
+        // Apartment filter change handler
+        document.getElementById('apartment-filter').addEventListener('change', function() {
+            loadUnitsData(this.value);
+        });
+        
+        // Payment tenant change handler
+        document.getElementById('payment-tenant').addEventListener('change', function() {
+            const tenantId = this.value;
+            if (!tenantId) return;
+            
+            // Filter bills for selected tenant (would be done by API in real application)
+            const billSelect = document.getElementById('payment-bill');
+            billSelect.innerHTML = '<option value="">Select Bill</option>';
+            
+            // For now, we'll just show some placeholder bills
+            const option1 = document.createElement('option');
+            option1.value = '5001';
+            option1.textContent = '#5001 - Water - April 2025 (KSh 2,760)';
+            billSelect.appendChild(option1);
+            
+            const option2 = document.createElement('option');
+            option2.value = '5002';
+            option2.textContent = '#5002 - Electricity - April 2025 (KSh 3,625)';
+            billSelect.appendChild(option2);
+        });
+        
+        // Role toggle handler
+        userRoleToggle.addEventListener('change', function() {
+            if (this.checked) {
+                roleText.textContent = 'I am an owner';
+            } else {
+                roleText.textContent = 'I am a tenant';
+            }
+        });
+        
+        // Login form handler
+        loginForm.addEventListener('submit', async function(e) {
+            e.preventDefault();
+            
+            const email = document.getElementById('email').value;
+            const password = document.getElementById('password').value;
+            const userType = userRoleToggle.checked ? 'owner' : 'tenant';
+            
+            try {
+                const response = await login(email, password, userType);
+                
+                if (response.success) {
+                    // Store current user
+                    currentUser = response.user;
+                    isOwner = userType === 'owner';
+                    
+                    // Store token (would be used for API requests)
+                    localStorage.setItem('token', response.token);
+                    localStorage.setItem('user', JSON.stringify(currentUser));
+                    
+                    // Show appropriate dashboard
+                    loginView.classList.add('d-none');
+                    
+                    if (userType === 'owner') {
+                        ownerDashboard.classList.remove('d-none');
+                        document.getElementById('owner-name').textContent = currentUser.name;
+                        
+                        // Initialize owner dashboard
+                        loadDashboardData();
+                        initializeCharts();
+                    } else {
+                        tenantDashboard.classList.remove('d-none');
+                        document.getElementById('tenant-name').textContent = currentUser.name;
+                        
+                        // Initialize tenant dashboard
+                        loadTenantUnitDetails();
+                        document.getElementById('tenant-name-input').value = currentUser.name;
+                        document.getElementById('tenant-email').value = currentUser.email;
+                    }
+                    
+                    showNotification('Success', 'Login successful', 'success');
+                } else {
+                    showNotification('Error', 'Invalid credentials', 'error');
+                }
+            } catch (error) {
+                console.error('Login error:', error);
+                showNotification('Error', 'An error occurred during login', 'error');
+            }
+        });
+        
+        // Logout handlers
+        logoutBtn.addEventListener('click', function() {
+            logout();
+        });
+        
+        tenantLogoutBtn.addEventListener('click', function() {
+            logout();
+        });
+        
+        function logout() {
+            // Clear stored data
+            localStorage.removeItem('token');
+            localStorage.removeItem('user');
+            currentUser = null;
+            isOwner = false;
+            
+            // Show login view
+            ownerDashboard.classList.add('d-none');
+            tenantDashboard.classList.add('d-none');
+            loginView.classList.remove('d-none');
+            
+            // Reset forms
+            loginForm.reset();
+            document.getElementById('email').focus();
+            
+            showNotification('Info', 'You have been logged out', 'info');
+        }
+        
+        // Navigation handlers
+        navLinks.forEach(link => {
+            link.addEventListener('click', function() {
+                const viewToShow = this.dataset.view;
+                
+                navLinks.forEach(link => link.classList.remove('active'));
+                viewContainers.forEach(container => container.classList.remove('active'));
+                
+                this.classList.add('active');
+                document.getElementById(`${viewToShow}-view`).classList.add('active');
+                
+                // Load data based on view
+                if (viewToShow === 'dashboard') {
+                    loadDashboardData();
+                } else if (viewToShow === 'apartments') {
+                    loadApartmentsData();
+                } else if (viewToShow === 'units') {
+                    loadUnitsData();
+                } else if (viewToShow === 'tenants') {
+                    loadTenantsData();
+                } else if (viewToShow === 'bills') {
+                    loadBillsData();
+                } else if (viewToShow === 'payments') {
+                    loadPaymentsData();
+                }
+            });
+        });
+        
+        tenantNavLinks.forEach(link => {
+            link.addEventListener('click', function() {
+                const viewToShow = this.dataset.tenantView;
+                
+                tenantNavLinks.forEach(link => link.classList.remove('active'));
+                tenantViewContainers.forEach(container => container.classList.remove('active'));
+                
+                document.querySelectorAll(`[data-tenant-view="${viewToShow}"]`).forEach(el => {
+                    el.classList.add('active');
+                });
+                
+                document.getElementById(`${viewToShow}-view`).classList.add('active');
+                
+                // Load data based on view
+                if (viewToShow === 'my-unit') {
+                    loadTenantUnitDetails();
+                } else if (viewToShow === 'my-bills') {
+                    loadTenantBillsData();
+                }
+            });
+        });
+        
+        // Check for stored login
+        const storedToken = localStorage.getItem('token');
+        const storedUser = localStorage.getItem('user');
+        
+        if (storedToken && storedUser) {
+            try {
+                currentUser = JSON.parse(storedUser);
+                isOwner = currentUser.email.includes('owner');
+                
+                // Show appropriate dashboard
+                loginView.classList.add('d-none');
+                
+                if (isOwner) {
+                    ownerDashboard.classList.remove('d-none');
+                    document.getElementById('owner-name').textContent = currentUser.name;
+                    
+                    // Initialize owner dashboard
+                    loadDashboardData();
+                    initializeCharts();
+                } else {
+                    tenantDashboard.classList.remove('d-none');
+                    document.getElementById('tenant-name').textContent = currentUser.name;
+                    
+                    // Initialize tenant dashboard
+                    loadTenantUnitDetails();
+                    document.getElementById('tenant-name-input').value = currentUser.name;
+                    document.getElementById('tenant-email').value = currentUser.email;
+                }
+            } catch (error) {
+                console.error('Error restoring session:', error);
+                logout();
+            }
+        }
+        
+        // Initialize page
+        document.addEventListener('DOMContentLoaded', function() {
+            // Set current date for forms
+            const today = new Date().toISOString().split('T')[0];
+            document.getElementById('reading-date').value = today;
+            document.getElementById('payment-date').value = today;
+            
+            // Focus on email input
+            document.getElementById('email').focus();
+        });
+    </script>
+</body>
+</html>
